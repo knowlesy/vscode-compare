@@ -1,0 +1,15 @@
+service: acme-api
+env: dev
+replicas: 1
+http:
+  port: 8080
+  timeoutMs: 3000
+retry:
+  attempts: 3
+  backoff: fixed
+log:
+  level: debug
+  format: pretty
+features:
+  newCheckout: true
+  auditTrail: false

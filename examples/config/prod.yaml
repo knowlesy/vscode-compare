@@ -1,0 +1,18 @@
+service: acme-api
+env: prod
+replicas: 6
+http:
+  port: 8080
+  timeoutMs: 8000
+retry:
+  attempts: 5
+  backoff: exponential
+  jitter: true
+log:
+  level: warn
+  format: json
+features:
+  newCheckout: false
+  auditTrail: true
+alerts:
+  pager: true

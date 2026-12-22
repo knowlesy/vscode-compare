@@ -1,0 +1,16 @@
+service: acme-api
+env: staging
+replicas: 2
+http:
+  port: 8080
+  timeoutMs: 3000
+retry:
+  attempts: 3
+  backoff: exponential
+  jitter: true
+log:
+  level: info
+  format: json
+features:
+  newCheckout: true
+  auditTrail: true
