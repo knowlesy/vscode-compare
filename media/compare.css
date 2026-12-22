@@ -1,0 +1,112 @@
+/* Letter colours say which file a line belongs to. They never mean added or removed. */
+body { --a: #a86400; --b: #0b62c4; --c: #b8257a; --d: #0b7a68; --on-fill: #ffffff; }
+body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light) {
+  --a: #f2b84b; --b: #6cb2ff; --c: #ff86c8; --d: #4fd6be; --on-fill: #0b0e12;
+}
+.l0 { --file: var(--a); } .l1 { --file: var(--b); } .l2 { --file: var(--c); } .l3 { --file: var(--d); }
+
+body {
+  --edge: var(--vscode-panel-border, var(--vscode-contrastBorder, #8885));
+  --raised: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --quiet: var(--vscode-descriptionForeground);
+  --dim: color-mix(in srgb, var(--vscode-editor-foreground) 72%, var(--vscode-editor-background));
+  --hover: var(--vscode-toolbar-hoverBackground, #8883);
+  --hatch: color-mix(in srgb, var(--vscode-editor-foreground) 12%, transparent);
+  display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; margin: 0; padding: 0;
+  color: var(--vscode-foreground); background: var(--vscode-editor-background);
+  font: var(--vscode-font-size) / 1.4 var(--vscode-font-family);
+}
+*, *::before { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button, select { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+
+#head, #tools, #bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--edge); }
+#head { min-height: 36px; background: var(--raised); }
+#partial { color: var(--vscode-editorWarning-foreground, var(--quiet)); }
+#chips { display: inline-flex; gap: 4px; }
+#tools { gap: 8px 20px; color: var(--quiet); }
+.group { display: inline-flex; align-items: center; gap: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 4px; overflow: hidden; }
+.seg button { padding: 3px 10px; border: 0; background: transparent; }
+.seg button + button { border-left: 1px solid var(--edge); }
+.seg button:hover, .act:hover { background: var(--hover); }
+.seg button[aria-pressed="true"] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+
+#body { flex: 1; display: flex; min-height: 0; }
+#scroll { flex: 1; min-width: 0; overflow: auto; }
+#grid {
+  display: grid; position: relative; font-family: var(--vscode-editor-font-family, monospace);
+  font-size: var(--vscode-editor-font-size); font-weight: var(--vscode-editor-font-weight); line-height: 1.35;
+}
+#grid.simple { grid-template-columns: minmax(0, 1fr); }
+#grid.wide2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#grid.wide3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#grid.wide4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#grid.wide2.strips1 { grid-template-columns: repeat(2, minmax(0, 1fr)) 40px; }
+#grid.wide2.strips2 { grid-template-columns: repeat(2, minmax(0, 1fr)) 40px 40px; }
+
+.head {
+  position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; min-height: 52px;
+  padding: 6px 10px; border: 0; border-right: 1px solid var(--edge); border-bottom: 1px solid var(--edge);
+  background: var(--raised); font: var(--vscode-font-size) / 1.4 var(--vscode-font-family);
+}
+.head.base, .strip:hover { background: color-mix(in srgb, var(--file) 20%, var(--raised)); }
+.strip { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; font-size: 0.9em; }
+.who { flex: 1 1 0; display: flex; flex-direction: column; min-width: 60px; text-align: left; }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--vscode-editor-font-family, monospace); }
+.role { color: var(--quiet); font-size: 0.9em; }
+.badge, .letter select { border: 2px solid var(--file); border-radius: 5px; color: var(--file); font-weight: 700; }
+.badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; font-family: var(--vscode-font-family); }
+.badge.small { width: 20px; height: 20px; border-width: 1.5px; border-radius: 4px; font-size: 11px; }
+.badge.fill, .letter.fill select { background: var(--file); color: var(--on-fill); }
+.letter { position: relative; flex: none; color: var(--file); }
+.letter.fill { color: var(--on-fill); }
+.letter::after { content: ""; position: absolute; right: 6px; top: 50%; margin-top: -2px; border: 4px solid transparent; border-top-color: currentColor; pointer-events: none; }
+.letter select { appearance: none; width: 42px; height: 26px; padding: 0 0 0 8px; background: transparent; }
+.letter option { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); }
+.pill { flex: none; padding: 2px 9px; border-radius: 99px; background: var(--file); color: var(--on-fill); font-size: 0.85em; font-weight: 600; letter-spacing: 0.06em; }
+.act { flex: none; padding: 3px 10px; border: 1px solid var(--edge); border-radius: 4px; background: transparent; }
+#bar .pill, #bar .act { margin-left: auto; }
+.pick { display: flex; align-items: center; gap: 8px; max-width: 280px; padding: 5px 10px; border: 1.5px solid var(--edge); border-radius: 6px; background: transparent; }
+.pick:hover { background: var(--hover); }
+.pick.on { border-color: var(--file); background: color-mix(in srgb, var(--file) 18%, transparent); }
+kbd { padding: 0 5px; border: 1px solid var(--edge); border-radius: 3px; font: 0.9em var(--vscode-editor-font-family, monospace); }
+
+.cell { display: flex; min-width: 0; min-height: 1.6em; padding: 2px 10px 2px 0; border-right: 1px solid var(--edge); color: var(--vscode-editor-foreground); }
+.line { flex: none; width: 5ch; padding-right: 1ch; text-align: right; color: var(--vscode-editorLineNumber-foreground); user-select: none; }
+.mark { flex: none; width: 2ch; font-weight: 700; color: var(--file); user-select: none; }
+.text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.same .text { color: var(--dim); }
+.changed, .added { box-shadow: inset 3px 0 0 var(--file); }
+.added { background: color-mix(in srgb, var(--file) 20%, transparent); }
+.token { border-radius: 2px; background: color-mix(in srgb, var(--file) 30%, transparent); }
+.missing { background: repeating-linear-gradient(135deg, var(--hatch) 0 5px, transparent 5px 10px); }
+.note { color: var(--quiet); font-family: var(--vscode-font-family); }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+.stack .cell { grid-area: 1 / 1; border-right: 0; }
+[data-hidden] { visibility: hidden; }
+.simple .cell .text { flex: 0 1 60ch; }
+.ghost { flex: 1 1 0; display: inline-flex; align-items: flex-start; gap: 8px; min-width: 0; margin-left: 16px; color: var(--quiet); }
+.ghost span:last-child { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ghost .badge { width: 1.35em; height: 1.35em; border-width: 1px; }
+.stripe { border-right: 1px solid var(--edge); }
+.stripe.on { background: color-mix(in srgb, var(--file) 55%, transparent); }
+.fold {
+  grid-column: 1 / -1; padding: 5px 12px; border: 0; border-block: 1px solid var(--edge); background: var(--raised);
+  color: var(--quiet); font: 0.95em var(--vscode-font-family); text-align: left;
+}
+.fold:hover { color: var(--vscode-foreground); }
+
+#map { position: relative; flex: none; width: 40px; border-left: 1px solid var(--edge); background: var(--raised); cursor: pointer; }
+#map i { position: absolute; width: 7px; border-radius: 1px; background: var(--file); }
+.lane0 { left: 5px; } .lane1 { left: 16px; } .lane2 { left: 27px; }
+#map b { position: absolute; left: 0; right: 0; border: 1px solid var(--quiet); background: var(--hover); pointer-events: none; }
+
+#empty { max-width: 56ch; padding: 40px 28px; color: var(--quiet); }
+#empty h2 { margin: 0 0 8px; color: var(--vscode-foreground); font-size: 1.4em; }
+#empty p { margin: 0; }
+
+.vscode-high-contrast .seg button[aria-pressed="true"] { outline: 2px solid var(--vscode-contrastActiveBorder); outline-offset: -3px; }
+.vscode-high-contrast .token { outline: 1px solid var(--file); }
+.vscode-high-contrast .added { outline: 1px dashed var(--file); outline-offset: -1px; }
