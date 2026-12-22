@@ -1,0 +1,181 @@
+{
+  "name": "multi-file-compare",
+  "displayName": "Multi-File Compare",
+  "description": "Compare two to four files at once, lined up against one base file.",
+  "version": "0.1.0",
+  "publisher": "knowlesy",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/knowlesy/vscode-compare"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "compare",
+    "diff",
+    "multiple files",
+    "n-way"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "multiCompare",
+          "title": "Compare",
+          "icon": "media/compare.svg"
+        }
+      ]
+    },
+    "views": {
+      "multiCompare": [
+        {
+          "id": "multiCompare.files",
+          "name": "Files",
+          "contextualTitle": "Compare",
+          "icon": "media/compare.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "multiCompare.makeBase",
+        "title": "Make Base",
+        "category": "Multi-File Compare",
+        "icon": "$(target)"
+      },
+      {
+        "command": "multiCompare.changeLetter",
+        "title": "Change Letter",
+        "category": "Multi-File Compare",
+        "icon": "$(case-sensitive)"
+      },
+      {
+        "command": "multiCompare.clear",
+        "title": "Clear Ticked Files",
+        "category": "Multi-File Compare",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "multiCompare.show",
+        "title": "Show Compare Window",
+        "category": "Multi-File Compare",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "multiCompare.nextChange",
+        "title": "Next Change",
+        "category": "Multi-File Compare"
+      },
+      {
+        "command": "multiCompare.previousChange",
+        "title": "Previous Change",
+        "category": "Multi-File Compare"
+      },
+      {
+        "command": "multiCompare.switchView",
+        "title": "Switch View",
+        "category": "Multi-File Compare"
+      },
+      {
+        "command": "multiCompare.switchLayout",
+        "title": "Switch Layout",
+        "category": "Multi-File Compare"
+      },
+      {
+        "command": "multiCompare.addToPane",
+        "title": "Add to Compare Pane",
+        "category": "Multi-File Compare"
+      },
+      {
+        "command": "multiCompare.compareTicked",
+        "title": "Compare Ticked Files",
+        "category": "Multi-File Compare"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "multiCompare.show",
+          "when": "view == multiCompare.files",
+          "group": "navigation@1"
+        },
+        {
+          "command": "multiCompare.clear",
+          "when": "view == multiCompare.files && multiCompare.anyTicked",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "multiCompare.changeLetter",
+          "when": "view == multiCompare.files && viewItem =~ /^ticked/",
+          "group": "inline@1"
+        },
+        {
+          "command": "multiCompare.makeBase",
+          "when": "view == multiCompare.files && viewItem == ticked",
+          "group": "inline@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "multiCompare.addToPane",
+          "when": "config.multiCompare.explorerContextMenu && !explorerResourceIsFolder",
+          "group": "3_compare@40"
+        },
+        {
+          "command": "multiCompare.compareTicked",
+          "when": "config.multiCompare.explorerContextMenu && !explorerResourceIsFolder",
+          "group": "3_compare@41"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "multiCompare.addToPane",
+          "when": "false"
+        },
+        {
+          "command": "multiCompare.compareTicked",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Multi-File Compare",
+      "properties": {
+        "multiCompare.baseTakesLetterA": {
+          "type": "boolean",
+          "default": false,
+          "description": "A new base also takes the letter A, swapping with the file that had it."
+        },
+        "multiCompare.explorerContextMenu": {
+          "type": "boolean",
+          "default": false,
+          "description": "Add \"Add to Compare Pane\" and \"Compare Ticked Files\" to the Explorer right-click menu."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/*.test.js",
+    "package": "npm run compile && vsce package --skip-license"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "@jest/diff-sequences": "30.5.0"
+  }
+}

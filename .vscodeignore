@@ -1,0 +1,10 @@
+.claude/**
+.vscode/**
+src/**
+out/test/**
+examples/**
+**/*.map
+**/*.ts
+tsconfig.json
+.gitignore
+*.vsix
