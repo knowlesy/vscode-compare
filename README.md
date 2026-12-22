@@ -67,4 +67,4 @@ npm install
 npm test
 ```
 
-Press **F5** to open an Extension Development Host. `npm run package` builds the `.vsix`.
+Press **F5** to try the extension on the files in `examples`. `npm run package` builds the `.vsix`.
