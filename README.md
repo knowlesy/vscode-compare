@@ -2,6 +2,8 @@
 
 Compare two to four files at once, lined up row by row against one base file.
 
+![Three files ticked, with a second file lined up against base file A](images/main-view.png)
+
 VS Code's built-in compare takes two files and doesn't make clear which side is the reference. Here you tick files in a side pane, one of them is the base, and every other file is compared with it.
 
 ## Use it
@@ -28,6 +30,8 @@ Changing the base never changes a letter, and changing a letter never changes wh
 - **All columns** gives every file an equal column.
 
 **Simple** view shows one file at a time and is meant for small edits. Press **1** to **4** to switch files: only the lines that differ change, and each one shows what the base has there.
+
+![Simple view showing one file, with its changed lines marked](images/simple-view.png)
 
 | You see | It means |
 | --- | --- |
@@ -68,3 +72,7 @@ npm test
 ```
 
 Press **F5** to try the extension on the files in `examples`. `npm run package` builds the `.vsix`.
+
+## Licence
+
+[MIT](LICENSE)

@@ -2,8 +2,9 @@
   "name": "multi-file-compare",
   "displayName": "Multi-File Compare",
   "description": "Compare two to four files at once, lined up against one base file.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "knowlesy",
+  "license": "MIT",
   "icon": "images/icon.png",
   "repository": {
     "type": "git",
@@ -22,6 +23,11 @@
     "n-way"
   ],
   "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "activationEvents": [],
   "contributes": {
     "viewsContainers": {
@@ -167,7 +173,7 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "npm run compile && node --test out/test/*.test.js",
-    "package": "npm run compile && vsce package --skip-license"
+    "package": "npm run compile && vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
