@@ -3,6 +3,7 @@
 src/**
 out/test/**
 examples/**
+images/*-view.png
 **/*.map
 **/*.ts
 tsconfig.json
