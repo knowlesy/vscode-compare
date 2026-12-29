@@ -80,6 +80,7 @@ export class ComparePanel {
   <div id="map" aria-hidden="true"></div>
 </div>
 <div id="empty"></div>
+<script src="${file('text.js')}"></script>
 <script src="${file('compare.js')}"></script>
 </body>
 </html>`;

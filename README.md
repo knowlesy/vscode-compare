@@ -36,12 +36,16 @@ Changing the base never changes a letter, and changing a letter never changes wh
 | You see | It means |
 | --- | --- |
 | Dimmed text | Same as the base |
-| A bar on the left and tinted text | Differs from the base |
+| **~** and a tinted line | Edited, with a stronger mark on the words that differ |
 | **+** and a tinted line | Only in this file |
 | **−** and hatching | Missing from this file |
 | A blank row | The line is in another file, not this one or the base |
 
 Colours say which file a line belongs to. They never mean added or removed.
+
+The base's own lines are never marked. Changes show in the other files. Where another file has a line that the base doesn't, the base has a hatched gap beside it.
+
+Text you select stays in one file, the one you started in, and **Select All** takes the whole of the file you last clicked in. Copying gives you that file's own lines, folded ones too, without line numbers or signs.
 
 Long unchanged runs fold up. Click one to open it. **Previous** and **Next** step through the changes, and the strip on the right shows where they are.
 
