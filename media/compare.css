@@ -86,6 +86,8 @@ kbd { padding: 0 5px; border: 1px solid var(--edge); border-radius: 3px; font: 0
 /* The quieter colours are too faint on a tint. */
 .changed .line, .added .line, .changed .ghost, .added .ghost, .head.base .role, .pick.on .role { color: inherit; }
 .note { color: var(--quiet); font-family: var(--vscode-font-family); }
+/* Read out by screen readers, never seen or copied. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; user-select: none; }
 /* The browser's own selection runs across every version, so it is hidden and the page colours one version's text instead.
    Set once on the grid, for its contents to inherit: a rule for every element slows long files down. */
 #grid::selection { background: transparent; }

@@ -6,10 +6,22 @@ import { Comparison } from './align';
 export interface Snapshot {
   /** Changes when the file set, a letter or the base does, which resets folds and scrolling. */
   key: string;
-  files: ({ uri: string; name: string; path: string } | null)[];
+  files: (SnapshotFile | null)[];
   base: number;
   /** Absent until two files are ticked. */
   comparison?: Comparison;
+  /** Ranges of base lines, numbered from 1, in folds the user has opened. */
+  open: [number, number][];
+}
+
+export interface SnapshotFile {
+  uri: string;
+  name: string;
+  path: string;
+  /** How the file differs from the base when its text is the same. */
+  differs?: string;
+  /** The bytes aren't valid in the encoding VS Code read them with. */
+  invalid?: boolean;
 }
 
 export type ToPage =
@@ -21,6 +33,7 @@ export type ToPage =
 export type FromPage =
   | { type: 'ready' }
   | { type: 'makeBase'; slot: number }
+  | { type: 'openFold'; from: number; to: number }
   | { type: 'changeLetter'; from: number; to: number };
 
 export class ComparePanel {

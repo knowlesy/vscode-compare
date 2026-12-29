@@ -133,12 +133,12 @@
       "explorer/context": [
         {
           "command": "multiCompare.addToPane",
-          "when": "config.multiCompare.explorerContextMenu && !explorerResourceIsFolder",
+          "when": "config.multiCompare.explorerContextMenu =~ /^true$/ && !explorerResourceIsFolder",
           "group": "3_compare@40"
         },
         {
           "command": "multiCompare.compareTicked",
-          "when": "config.multiCompare.explorerContextMenu && !explorerResourceIsFolder",
+          "when": "config.multiCompare.explorerContextMenu =~ /^true$/ && !explorerResourceIsFolder",
           "group": "3_compare@41"
         }
       ],

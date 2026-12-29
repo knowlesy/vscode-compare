@@ -1,6 +1,7 @@
 // The Compare pane: a tree of the workspace with a checkbox beside every file.
 
 import * as vscode from 'vscode';
+import { plain } from './check';
 import { fileName } from './files';
 import { ExcludeConfig, matchExclude } from './glob';
 import { LETTERS, Model } from './model';
@@ -21,7 +22,8 @@ export class FileTree implements vscode.TreeDataProvider<Node> {
     const dir = parent?.uri ?? roots[0]?.uri;
     if (!dir) { return []; }
 
-    const entries = await vscode.workspace.fs.readDirectory(dir);
+    // VS Code shows the error in a message, and it holds the folder's name.
+    const entries = await vscode.workspace.fs.readDirectory(dir).then(e => e, (e: Error) => { throw new Error(plain(e.message)); });
     const names = new Set(entries.map(([name]) => name));
     const root = vscode.workspace.getWorkspaceFolder(dir)?.uri;
     const exclude = vscode.workspace.getConfiguration('files', dir).get<ExcludeConfig>('exclude');
@@ -37,7 +39,7 @@ export class FileTree implements vscode.TreeDataProvider<Node> {
     item.id = uri.toString();
     if (folder) {
       const root = vscode.workspace.workspaceFolders?.find(f => f.uri.toString() === item.id);
-      if (root) { item.label = root.name; }
+      if (root) { item.label = plain(root.name); }
       return item;
     }
     const slot = this.model.slotOf(item.id);

@@ -47,7 +47,11 @@ The base's own lines are never marked. Changes show in the other files. Where an
 
 Text you select stays in one file, the one you started in, and **Select All** takes the whole of the file you last clicked in. Copying gives you that file's own lines, folded ones too, without line numbers or signs.
 
-Long unchanged runs fold up. Click one to open it. **Previous** and **Next** step through the changes, and the strip on the right shows where they are.
+Long unchanged runs fold up. Click one to open it, and it stays open when a file changes. **Previous** and **Next** step through the changes, and the strip on the right shows where they are.
+
+In **Simple** view, a difference in spacing is named, such as `4 spaces`, `tab`, `end of line` or `zero-width character`.
+
+Files with the same folder and name show as many folders as it takes to tell them apart. Screen readers are told which lines are changed or added, and in which file.
 
 ## Settings
 
@@ -62,11 +66,12 @@ Every action is also in the Command Palette under **Multi-File Compare**.
 
 - Unsaved edits are included: it compares what is in the editor, not only what is on disk.
 - It only reads files. It never changes them.
-- Files over 5 MB or 20,000 lines, and files that aren't text, can't be ticked.
+- Files over 5 MB or 20,000 lines, and files that aren't text, can't be ticked. A file with a zero byte isn't text unless it starts with a UTF-16 byte-order mark.
 - Two long files with the same lines in a very different order may not line up fully. The window says so when that happens.
 - Differences in line endings alone aren't shown.
+- It compares text. When two files have the same text but different bytes, such as a byte-order mark or another encoding, it says so instead of calling them identical. When a file isn't valid in its encoding, it warns that differences may be missed. With unsaved edits only the text is compared, and it says `with unsaved edits`.
 - Ticks aren't kept when you close or reload the window.
-- The pane hides what `files.exclude` hides, as the Explorer does.
+- The pane hides what `files.exclude` hides, as the Explorer does. A pattern it can't read is skipped.
 
 ## Develop
 

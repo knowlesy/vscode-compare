@@ -25,7 +25,7 @@ export interface Row {
 /** A run of consecutive changed rows. */
 export interface Hunk { row: number; length: number; slots: number[] }
 
-/** A run of unchanged rows to collapse. `after` counts the hunks above it, which identifies the fold. */
+/** A run of unchanged rows to collapse. `after` counts the hunks above it. */
 export interface Fold { row: number; length: number; after: number }
 
 export interface Comparison {
@@ -66,9 +66,51 @@ export function differingRanges(a: string, b: string): { a: [number, number]; b:
 function describe(mine: Cell, base: Cell): Diff | null {
   if (mine === base) { return null; }
   if (base === null) { return { base: 'no such line' }; }
-  if (mine === null) { return { base: clip(base.trim()) }; }
+  if (mine === null) { return { base: base === '' ? 'an empty line' : clip(visible(base) ? base.trim() : spell(base)) }; }
   const { a, b } = differingRanges(mine, base);
-  return { range: a, base: clip(base.slice(...b).trim()) || 'nothing here' };
+  return { range: a, base: baseNote(mine.slice(...a), base, b) };
+}
+
+/** A line without its spacing and invisible characters. */
+const visible = (s: string): string => s.replace(/[\s\p{Cf}]/gu, '');
+
+/** Says what a piece of a line holds, with spacing and invisible characters named. */
+function spell(s: string): string {
+  const names: [RegExp, string][] = [
+    [/^ /, 'space'], [/^\t/, 'tab'], [/^\u00a0/, 'non-breaking space'], [/^[\u200b-\u200d\u2060\ufeff]/, 'zero-width character'],
+    [/^\p{Cf}/u, 'invisible character'], [/^\s/, 'unusual space'],
+  ];
+  return (s.match(/ +|\t+|\u00a0+|[\u200b-\u200d\u2060\ufeff]+|\p{Cf}|[^\S \t\u00a0\ufeff]+|[^\s\p{Cf}]+/gu) ?? []).map(run => {
+    const name = names.find(([first]) => first.test(run))?.[1];
+    if (!name) { return `“${run}”`; }
+    if (run.length > 1) { return `${run.length} ${name}s`; }
+    return name === 'space' ? '1 space' : name;
+  }).join(', ');
+}
+
+/** What the base has where a line of another file differs from it. */
+function baseNote(mine: string, base: string, [from, to]: [number, number]): string {
+  if (base === '') { return 'an empty line'; }
+  const there = base.slice(from, to);
+  if (!there) { return from >= base.length ? 'end of line' : 'nothing here'; }
+  // Spacing alone would show as nothing, or as the same text.
+  return clip(!visible(there) || visible(there) === visible(mine) ? spell(there) : there.trim());
+}
+
+/**
+ * Where ranges of base lines, numbered from 1, are once the base has changed. A range takes in whatever
+ * was put in or changed inside it and against its ends.
+ */
+export function moveRanges(ranges: [number, number][], before: string[], after: string[]): [number, number][] {
+  const { pairs } = matchLines(before, after);
+  return ranges.map(([a, b]): [number, number] => {
+    let from = 1, to = after.length;
+    for (const [i, j] of pairs) {
+      if (i + 1 < a) { from = j + 2; }
+      if (i + 1 > b) { to = j; break; }
+    }
+    return [from, to];
+  }).filter(([from, to]) => from <= to);
 }
 
 /** `files` holds each slot's lines, or null for a slot with no file. */

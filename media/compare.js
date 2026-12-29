@@ -2,19 +2,21 @@
 (function () {
   'use strict';
   const vscode = acquireVsCodeApi();
-  const { textBetween } = window.compareText;
+  const { textBetween, closedParts, shownAround } = window.compareText;
   const LETTERS = 'ABCD';
   const $ = id => document.getElementById(id);
   const scroller = $('scroll'), grid = $('grid'), map = $('map');
 
-  /** view, layout; focus and shown are file URIs; open lists unfolded folds; change is the current one. */
+  /** view, layout; focus and shown are file URIs; change is the current one, or -1 before the first Next or Previous. */
   const state = Object.assign(
-    { view: 'main', layout: 'focus', focus: null, shown: null, key: '', open: [], change: 0, top: 0 },
+    { view: 'main', layout: 'focus', focus: null, shown: null, key: '', change: -1, top: 0 },
     vscode.getState(),
   );
   let snap = null;
   /** What the grid holds: files with a full column, how many headings come first, and each row or fold in order, with its place among the grid's children. */
   let columns = [], heads = 0, drawn = [];
+  /** The folds drawn closed, in order. */
+  let shut = [];
 
   const save = () => vscode.setState(state);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -28,19 +30,23 @@
   };
   const badge = (i, small) =>
     `<span class="badge l${i}${i === snap.base ? ' fill' : ''}${small ? ' small' : ''}" aria-hidden="true">${LETTERS[i]}</span>`;
+  /** Never "identical" for files that differ on disk. `differs` says how, when the text is the same. */
   const role = i => (i === snap.base ? 'the base'
-    : snap.comparison.changed[i] ? count(snap.comparison.changed[i], 'changed line') : `identical to ${LETTERS[snap.base]}`);
+    : snap.comparison.changed[i] ? count(snap.comparison.changed[i], 'changed line')
+      : snap.files[i].differs ? `same text as ${LETTERS[snap.base]}, ${snap.files[i].differs}` : `identical to ${LETTERS[snap.base]}`);
   const who = i => `<span class="who" title="${esc(snap.files[i].path)}"><span class="name">${esc(snap.files[i].name)}</span><span class="role">${role(i)}</span></span>`;
   const letterMenu = i => `<span class="letter l${i}${i === snap.base ? ' fill' : ''}"><select data-letter="${i}" aria-label="Letter for ${esc(snap.files[i].name)}">${
     snap.files.map((f, j) => `<option value="${j}"${i === j ? ' selected' : ''}>${LETTERS[j]}${i === j ? '' : f ? ` · swap with ${esc(f.name)}` : ' · free'}</option>`).join('')
   }</select></span>`;
 
+  /** For screen readers only: the signs and colours say nothing to them. */
+  const spoken = words => `<span class="sr">${words} </span>`;
   const hunkMark = hunk => (hunk === undefined ? '' : ` data-hunk="${hunk}"`);
 
   /** The base's own lines are never marked: `diff` is always null for it. */
   function cell(i, r, simple, attributes = '') {
     const row = snap.comparison.rows[r], text = row.text[i], base = row.text[snap.base], diff = row.diff[i];
-    const ghost = simple && diff ? `<span class="ghost">${badge(snap.base, true)}<span>${esc(diff.base)}</span></span>` : '';
+    const ghost = simple && diff ? `<span class="ghost">${badge(snap.base, true)}${spoken(`${LETTERS[snap.base]} has`)}<span>${esc(diff.base)}</span></span>` : '';
     let kind = '', mark = '', body = '';
     if (text === null && (diff || i === snap.base)) {
       kind = ' missing'; mark = '−'; body = `<span class="text note">not in ${LETTERS[i]}</span>`;
@@ -54,13 +60,15 @@
       kind = i === snap.base || simple ? '' : ' same';
       body = `<span class="text">${esc(text)}</span>`;
     }
-    return `<div class="cell l${i}${kind}"${attributes}><span class="line">${row.line[i] || ''}</span><span class="mark" aria-hidden="true">${mark}</span>${body}${ghost}</div>`;
+    const said = kind === ' changed' ? spoken(`Changed in ${LETTERS[i]}:`) : kind === ' added' ? spoken(`Added in ${LETTERS[i]}:`) : '';
+    return `<div class="cell l${i}${kind}"${attributes}><span class="line">${row.line[i] || ''}</span><span class="mark" aria-hidden="true">${mark}</span>${said}${body}${ghost}</div>`;
   }
 
   /** Every row in order, with closed folds drawn as bars. A row takes `size` elements. */
   function rows(size, draw) {
     const { rows: all, folds, hunks } = snap.comparison;
-    const foldAt = new Map(folds.filter(f => !state.open.includes(f.after)).map(f => [f.row, f]));
+    shut = folds.flatMap(f => closedParts(all, snap.base, f, snap.open));
+    const foldAt = new Map(shut.map(f => [f.row, f]));
     const hunkAt = new Map(hunks.map((h, k) => [h.row, k]));
     const out = [];
     drawn = [];
@@ -70,7 +78,7 @@
       drawn.push({ row: r, at, fold: Boolean(fold) });
       at += fold ? 1 : size;
       if (fold) {
-        out.push(`<button class="fold" data-fold="${fold.after}">${fold.length} unchanged lines. Show them</button>`);
+        out.push(`<button class="fold" data-fold="${fold.row}">${fold.length} unchanged lines. Show them</button>`);
         r += fold.length;
       } else {
         out.push(draw(r, hunkAt.get(r)));
@@ -87,12 +95,20 @@
     const strips = focused ? rest.filter(i => i !== focus) : [];
     const head = wide.map(i => `<div class="head l${i}${i === snap.base ? ' base' : ''}">${letterMenu(i)}${who(i)}${
       i === snap.base ? '<span class="pill">BASE</span>' : `<button class="act" data-base="${i}" aria-label="Make ${LETTERS[i]} the base">Make base</button>`}</div>`)
-      .concat(strips.map(i => `<button class="head strip l${i}" data-focus="${i}" title="${esc(snap.files[i].path)}" aria-label="Show ${LETTERS[i]}, ${esc(snap.files[i].name)}, in the wide column">${badge(i, true)}<span>${snap.comparison.changed[i]}</span></button>`));
+      .concat(strips.map(i => `<button class="head strip l${i}" data-focus="${i}" title="${esc(snap.files[i].path)}" aria-label="Show ${LETTERS[i]}, ${esc(snap.files[i].name)}, ${esc(role(i))}, in the wide column">${badge(i, true)}<span>${snap.comparison.changed[i]}</span></button>`));
     grid.className = `main wide${wide.length} strips${strips.length}`;
     columns = wide; heads = head.length;
     grid.innerHTML = head.join('') + rows(heads, (r, hunk) =>
       wide.map((i, n) => cell(i, r, false, n ? '' : hunkMark(hunk))).join('')
-      + strips.map(i => `<div class="stripe l${i}${snap.comparison.rows[r].diff[i] ? ' on' : ''}"></div>`).join(''));
+      + strips.map(i => stripe(i, r)).join(''));
+  }
+
+  /** A narrow strip's part of one row. */
+  function stripe(i, r) {
+    const row = snap.comparison.rows[r];
+    if (!row.diff[i]) { return `<div class="stripe l${i}"></div>`; }
+    const what = row.text[i] === null ? 'Not in' : row.text[snap.base] === null ? 'Added in' : 'Changed in';
+    return `<div class="stripe l${i} on">${spoken(`${what} ${LETTERS[i]}`)}</div>`;
   }
 
   function drawSimple() {
@@ -112,12 +128,18 @@
     if (!snap) { return; }
     const two = Boolean(snap.comparison), files = active();
     const reset = snap.key !== state.key;
-    if (reset) { Object.assign(state, { key: snap.key, open: [], change: 0, top: 0 }); }
+    if (reset) { Object.assign(state, { key: snap.key, change: -1, top: 0 }); }
     $('chips').innerHTML = files.map(i => badge(i, true)).join('');
     $('summary').textContent = two ? `${count(files.length, 'file')}, base ${LETTERS[snap.base]}` : '';
     const partial = two ? snap.comparison.partial.map(i => LETTERS[i]) : [];
-    $('partial').textContent = partial.length
-      ? `${partial.join(' and ')} took too long to line up with the base, so some matching lines may show as changed.` : '';
+    const notes = partial.length
+      ? [`${partial.join(' and ')} took too long to line up with the base, so some matching lines may show as changed.`] : [];
+    for (const i of two ? files : []) {
+      const { differs, invalid } = snap.files[i];
+      if (invalid) { notes.push(`${LETTERS[i]} isn't valid in its encoding, so the comparison may miss differences.`); }
+      if (differs) { notes.push(`${LETTERS[i]} has the same text as ${LETTERS[snap.base]}: ${differs}.`); }
+    }
+    $('partial').textContent = notes.join(' ');
     $('tools').hidden = $('body').hidden = !two;
     $('empty').hidden = two;
     $('bar').hidden = !two || state.view !== 'simple';
@@ -172,14 +194,29 @@
     const range = document.createElement('b');
     marks.append(range);
     map.replaceChildren(marks);
-    state.change = Math.min(state.change, Math.max(0, hunks.length - 1));
+    state.change = Math.min(state.change, hunks.length - 1);
     showPosition();
     showRange();
   }
 
+  /** The height of the headings that stay on top. */
+  const headHeight = () => (state.view === 'main' ? grid.firstElementChild.offsetHeight : 0);
+
+  /** Whether a change's first line is in view, below the headings. */
+  function onShow(k) {
+    const el = grid.querySelector(`[data-hunk="${k}"]`);
+    const top = el ? el.offsetTop - scroller.scrollTop : -1;
+    return top >= headHeight() && top + el.offsetHeight <= scroller.clientHeight;
+  }
+
+  /** Before the first Next or Previous, the first change is named only while it is on show. */
   function showPosition() {
     const total = snap.comparison.hunks.length;
-    $('position').textContent = total ? `Change ${state.change + 1} of ${total}` : 'No differences';
+    const text = !total ? (snap.files.some(f => f && f.differs) ? 'No line differences' : 'No differences')
+      : state.change >= 0 ? `Change ${state.change + 1} of ${total}`
+        : onShow(0) ? `Change 1 of ${total}` : count(total, 'change');
+    // Written only when it changes, or a screen reader would repeat it on every scroll.
+    if ($('position').textContent !== text) { $('position').textContent = text; }
   }
 
   function showRange() {
@@ -192,9 +229,10 @@
   function step(by) {
     const total = snap && snap.comparison ? snap.comparison.hunks.length : 0;
     if (!total) { return; }
-    state.change = (state.change + by + total) % total;
-    const head = state.view === 'main' ? grid.firstElementChild.offsetHeight : 0;
-    scroller.scrollTop = grid.querySelector(`[data-hunk="${state.change}"]`).offsetTop - head - 16;
+    // Before the first press: a first change on show counts as the current one, and otherwise Next goes to it.
+    const from = state.change >= 0 ? state.change : onShow(0) || by < 0 ? 0 : -1;
+    state.change = (from + by + total) % total;
+    scroller.scrollTop = grid.querySelector(`[data-hunk="${state.change}"]`).offsetTop - headHeight() - 16;
     showPosition();
     save();
   }
@@ -338,6 +376,14 @@
   const switchView = () => set({ view: state.view === 'main' ? 'simple' : 'main' });
   const switchLayout = () => set({ layout: state.layout === 'focus' ? 'all' : 'focus' });
 
+  /** Opens a fold. The extension remembers the lines, and moves them as the base changes. */
+  function openFold(row) {
+    const [from, to] = shownAround(snap.comparison.rows, snap.base, shut, shut.findIndex(f => f.row === row));
+    snap.open.push([from, to]);
+    vscode.postMessage({ type: 'openFold', from, to });
+    draw();
+  }
+
   document.addEventListener('click', e => {
     const el = e.target.closest('button');
     if (!el) { return; }
@@ -345,7 +391,7 @@
     if (d.view) { set({ view: d.view }); }
     if (d.layout) { set({ layout: d.layout }); }
     if (d.step) { step(Number(d.step)); }
-    if (d.fold) { set({ open: [...state.open, Number(d.fold)] }); }
+    if (d.fold) { openFold(Number(d.fold)); }
     if (d.focus) { set({ focus: snap.files[d.focus].uri }); }
     if (d.show) { set({ shown: snap.files[d.show].uri }); }
     if (d.base) { vscode.postMessage({ type: 'makeBase', slot: Number(d.base) }); }
@@ -391,7 +437,12 @@
     e.clipboardData.setData('text/plain', text);
     e.preventDefault();
   });
-  scroller.addEventListener('scroll', () => { state.top = scroller.scrollTop; showRange(); if (selected()) { paint(); } }, { passive: true });
+  scroller.addEventListener('scroll', () => {
+    state.top = scroller.scrollTop;
+    showRange();
+    if (snap && snap.comparison) { showPosition(); }
+    if (selected()) { paint(); }
+  }, { passive: true });
   scroller.addEventListener('scrollend', save);
   map.addEventListener('click', e => {
     const box = map.getBoundingClientRect();
