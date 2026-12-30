@@ -2,7 +2,7 @@
   "name": "multi-file-compare",
   "displayName": "Multi-File Compare",
   "description": "Compare two to four files at once, lined up against one base file.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "knowlesy",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -133,12 +133,12 @@
       "explorer/context": [
         {
           "command": "multiCompare.addToPane",
-          "when": "config.multiCompare.explorerContextMenu && !explorerResourceIsFolder",
+          "when": "config.multiCompare.explorerContextMenu =~ /^true$/ && !explorerResourceIsFolder",
           "group": "3_compare@40"
         },
         {
           "command": "multiCompare.compareTicked",
-          "when": "config.multiCompare.explorerContextMenu && !explorerResourceIsFolder",
+          "when": "config.multiCompare.explorerContextMenu =~ /^true$/ && !explorerResourceIsFolder",
           "group": "3_compare@41"
         }
       ],
